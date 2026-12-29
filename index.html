@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ghideon"><meta name="theme-color" content="#020509">
+<title>Ghideon</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src https://generativelanguage.googleapis.com">
+<style>
+:root{--cy:#00e5ff;--ink:#eef9ff;--dim:#6d8c9b;--bg:#020509;--line:color-mix(in srgb,var(--cy) 32%,transparent);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{height:100dvh;overflow:hidden;color:var(--ink);font:15px/1.5 "Cascadia Mono",Consolas,Menlo,monospace;display:flex;flex-direction:column;
+  background:radial-gradient(60% 40% at 50% 22%,color-mix(in srgb,var(--cy) 12%,transparent),transparent 70%),var(--bg)}
+header{padding:calc(10px + env(safe-area-inset-top)) 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1,h2{font-family:"Bahnschrift","DIN Alternate",system-ui,sans-serif;letter-spacing:.42em;color:var(--cy);text-shadow:0 0 14px var(--line)}
+h1{font-size:19px}#state{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);text-align:right}
+#stage{display:flex;justify-content:center;flex:none}canvas{width:min(46vw,27dvh);height:min(46vw,27dvh)}
+#tools{display:flex;gap:8px;justify-content:center;padding:4px 12px 8px;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:color-mix(in srgb,var(--cy) 10%,#000);border:1px solid var(--line);padding:10px 14px;
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.m a{display:block;color:var(--cy);border:1px solid var(--line);padding:8px 10px;margin-top:8px;text-decoration:none}
+#tools button{font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:7px 11px}
+button[aria-pressed=true]{border-color:var(--cy);box-shadow:inset 0 0 14px var(--line)}
+.sw{width:22px;height:22px;border-radius:50%;padding:0;clip-path:none;border:2px solid #0008}
+#log{flex:1;min-height:0;overflow-y:auto;padding:6px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
+.m{max-width:90%;padding:9px 12px;background:color-mix(in srgb,var(--cy) 8%,transparent);border-left:2px solid var(--cy);overflow-wrap:anywhere}
+.m.u{align-self:flex-end;background:#ffffff0d;border-left:0;border-right:2px solid var(--dim)}
+.m p+p,.m ul+p,.m p+ul{margin-top:8px}.m ul{padding-left:18px}.m li{margin-top:3px}
+form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+input{flex:1;min-width:0;font:16px inherit;color:inherit;background:#000;border:1px solid var(--line);padding:11px}
+.over{position:fixed;inset:0;z-index:5;background:#020509f4;display:flex;flex-direction:column;gap:18px;padding:24px;text-align:center;overflow:auto}
+.over>*{flex-shrink:0}.over>:first-child{margin-top:auto}.over>:last-child{margin-bottom:auto}
+.over img{max-width:100%}#desc{white-space:pre-wrap;text-align:left;overflow-wrap:anywhere}
+.row{display:flex;gap:12px}.row button{flex:1;padding:15px}.no{border-color:#ff5560;background:#2a0d12}
+#ring h2{font-size:28px}#ringStage canvas{width:60vw;height:60vw;max-width:300px;max-height:300px}
+</style></head><body>
+<header><h1>GHIDEON</h1><span id="state">connessione…</span></header>
+<div id="stage"><canvas id="core" width="400" height="400" aria-hidden="true"></canvas></div>
+<div id="tools">
+  <button id="voice" aria-pressed="true">Voce</button><button id="call" aria-pressed="false">Chiama Ghideon</button><button id="mic">Parla</button><button id="eye">Guarda</button><button id="cfg">Chiave</button><input id="photo" type="file" accept="image/*" capture="environment" hidden>
+  <span id="themes"></span>
+</div>
+<div id="log" role="log" aria-live="polite"></div>
+<form id="bar"><input id="txt" placeholder="Scrivi o detta a Ghideon" autocomplete="off" aria-label="Messaggio"><button>Invia</button></form>
+<div class="over" id="login" hidden><h1>GHIDEON</h1>
+<p>Incolli la sua chiave gratuita di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" style="color:var(--cy)">aistudio.google.com/apikey</a>. Resta solo su questo telefono.</p>
+<input id="key" type="password" autocomplete="off" placeholder="Chiave"><button id="save">Collega</button><p id="err"></p></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+let ac = null, voice = store.get('ghv') !== 'off', mode = 'idle', calling = false;
+
+/* nucleo animato, come sul computer */
+function draw(t){
+  const css = getComputedStyle(document.documentElement).getPropertyValue('--cy').trim();
+  const speaking = 'speechSynthesis' in window && speechSynthesis.speaking;
+  const speed = mode === 'think' ? 4 : speaking ? 2 : 1;
+  for (const id of ['core']){
+    const x = $(id).getContext('2d'), s = t / 1000 * speed;
+    x.clearRect(0,0,400,400); x.save(); x.translate(200,200); x.strokeStyle = x.fillStyle = css;
+    const beat = 1 + Math.sin(t / (speaking ? 90 : 600)) * (speaking ? .09 : .03);
+    const g = x.createRadialGradient(0,0,10,0,0,150*beat); g.addColorStop(0,css); g.addColorStop(1,'transparent');
+    x.globalAlpha = .35; x.fillStyle = g; x.beginPath(); x.arc(0,0,150*beat,0,7); x.fill();
+    x.globalAlpha = .9; x.lineWidth = 3;
+    [[165,6,.25,2],[135,3,-.4,5],[108,12,.6,2]].forEach(([r,n,v,w]) => {
+      x.lineWidth = w;
+      for (let i = 0; i < n; i++){ const a = s*v + i*6.283/n; x.beginPath(); x.arc(0,0,r,a,a + 3.6/n); x.stroke(); }
+    });
+    x.lineWidth = 2; x.rotate(s*.2);
+    for (const [r,fill] of [[72*beat,false],[52*beat,true]]){
+      x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(r*Math.cos(i*1.047), r*Math.sin(i*1.047)); x.closePath();
+      if (fill){ x.fillStyle = '#eaffff'; x.shadowColor = css; x.shadowBlur = 40; x.fill(); } else x.stroke();
+    }
+    x.restore();
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+const THEMES = ['#00e5ff','#ff2d2d','#39ff14','#b14dff','#ffb300'];
+const theme = c => { document.documentElement.style.setProperty('--cy', c); store.set('ght', c); };
+THEMES.forEach(c => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = c; b.setAttribute('aria-label','Tema ' + c); b.onclick = () => theme(c); $('themes').appendChild(b); });
+theme(store.get('ght') || THEMES[0]);
+
+/* testo ordinato: paragrafi ed elenchi, mai HTML dal modello */
+function render(box, text){
+  box.textContent = ''; let list = null;
+  String(text).replace(/\*\*|__|^#+\s*/gm,'').split('\n').forEach(line => {
+    const m = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (m){ if (!list){ list = document.createElement('ul'); box.appendChild(list); } const li = document.createElement('li'); li.textContent = m[1]; list.appendChild(li); }
+    else { list = null; if (line.trim()){ const p = document.createElement('p'); p.textContent = line; box.appendChild(p); } }
+  });
+}
+const bottom = () => { $('log').scrollTop = $('log').scrollHeight; };
+function add(m){ const d = document.createElement('div'); d.className = 'm ' + m.role; render(d, m.text); $('log').appendChild(d); bottom(); }
+
+function say(text){
+  if (!voice || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(String(text).replace(/[*#•]|https?:\/\/\S+/g,'').slice(0,900)); u.lang = 'it-IT'; speechSynthesis.speak(u);
+}
+function audio(){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){} }
+function beep(){
+  audio();
+  try { const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = .25; o.frequency.value = 880; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .35); } catch(e){}
+  if (navigator.vibrate) navigator.vibrate([400,200,400]);
+}
+$('voice').setAttribute('aria-pressed', voice);
+$('voice').onclick = () => { voice = !voice; store.set('ghv', voice ? 'on' : 'off'); $('voice').setAttribute('aria-pressed', voice); if (!voice && 'speechSynthesis' in window) speechSynthesis.cancel(); };
+/* registratore: aspetta la voce, si ferma dopo una pausa, restituisce un WAV pulito (16 kHz) oppure null */
+let recStop = null;
+async function recordSpeech(onPhase){
+  const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}});
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  try {
+    await ctx.resume();
+    const an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(stream).connect(an);
+    const rec = new MediaRecorder(stream), parts = [], buf = new Float32Array(an.fftSize);
+    rec.ondataavailable = e => parts.push(e.data);
+    const stopped = new Promise(r => { rec.onstop = r; });
+    rec.start(); onPhase('listening');
+    let floor = .03, voiced = 0, quiet = 0, last = performance.now(); const start = last;
+    await new Promise(done => {
+      recStop = done;
+      const timer = setInterval(() => {
+        an.getFloatTimeDomainData(buf);
+        const rms = Math.sqrt(buf.reduce((s,v) => s + v*v, 0) / buf.length), now = performance.now(), dt = now - last; last = now;
+        floor = Math.max(.003, Math.min(floor, rms));               // rumore di fondo della stanza
+        if (rms > Math.max(.012, floor * 2.5)){ voiced += dt; quiet = 0; } else quiet += dt;
+        if ((voiced > 250 && quiet > 1400) || (voiced <= 250 && now - start > 7000) || now - start > 30000) finish();
+      }, 60);
+      const finish = () => { clearInterval(timer); recStop = null; done(); };
+      recStop = finish;
+    });
+    rec.stop(); await stopped;
+    if (voiced <= 250) return null;                                   // solo rumore: niente parole inventate
+    onPhase('transcribing');
+    const audio = await ctx.decodeAudioData(await new Blob(parts, {type:rec.mimeType}).arrayBuffer());
+    const off = new OfflineAudioContext(1, Math.ceil(audio.duration * 16000), 16000);
+    const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+    const tag = (at, s) => [...s].forEach((c,i) => out.setUint8(at + i, c.charCodeAt(0)));
+    tag(0,'RIFF'); out.setUint32(4, 36 + pcm.length*2, true); tag(8,'WAVE'); tag(12,'fmt ');
+    out.setUint32(16,16,true); out.setUint16(20,1,true); out.setUint16(22,1,true); out.setUint32(24,16000,true);
+    out.setUint32(28,32000,true); out.setUint16(32,2,true); out.setUint16(34,16,true); tag(36,'data'); out.setUint32(40,pcm.length*2,true);
+    pcm.forEach((v,i) => out.setInt16(44 + i*2, Math.max(-1, Math.min(1, v)) * 32767, true));
+    let bin = ''; const bytes = new Uint8Array(out.buffer);
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  } finally { stream.getTracks().forEach(t => t.stop()); ctx.close(); recStop = null; }
+}
+/* ---------- cervello: Gemini direttamente dal telefono, il PC puo' essere spento ---------- */
+const API = 'https://generativelanguage.googleapis.com/v1beta/';
+let key = store.get('gh_key') || '', models = [], busy = false;
+let history = [], facts = [];
+try { history = JSON.parse(store.get('gh_hist') || '[]'); facts = JSON.parse(store.get('gh_facts') || '[]'); } catch(e){}
+const persist = () => { store.set('gh_hist', JSON.stringify(history.slice(-40))); store.set('gh_facts', JSON.stringify(facts.slice(-60))); };
+
+async function gemini(path, body, k = key){
+  const r = await fetch(API + path, {method: body ? 'POST' : 'GET', headers:{'x-goog-api-key':k, 'Content-Type':'application/json'}, body: body && JSON.stringify(body)});
+  if (!r.ok){ const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+async function listModels(k){
+  const d = await gemini('models?pageSize=200', null, k), found = [];
+  for (const m of d.models || []){
+    const x = /^models\/gemini-(\d+(?:\.\d+)?)-flash(-lite)?$/.exec(m.name);
+    if (x) found.push({name:m.name, lite:!!x[2], v:+x[1]});
+  }
+  found.sort((a,b) => a.lite - b.lite || b.v - a.v);
+  const full = found.filter(f => !f.lite), lite = found.filter(f => f.lite);
+  return [full[0], lite[0], full[1]].filter(Boolean).map(f => f.name);
+}
+async function generate(body){
+  if (!models.length) models = await listModels(key);
+  let last;
+  for (const m of models){
+    try { return await gemini(m + ':generateContent', body); }
+    catch(e){ last = e; if (![404,429,500,503].includes(e.status)) break; }
+  }
+  throw last || new Error('nessun modello');
+}
+const S = d => ({type:'STRING', description:d});
+const TOOLS = [{functionDeclarations:[
+  {name:'remember', description:'Memorizza un fatto che l\'utente chiede di ricordare.', parameters:{type:'OBJECT', properties:{fact:S('il fatto')}, required:['fact']}},
+  {name:'whatsapp', description:'Prepara un messaggio WhatsApp. number con prefisso internazionale, solo se l\'utente lo ha detto.', parameters:{type:'OBJECT', properties:{number:S('numero'), text:S('testo')}, required:['text']}},
+  {name:'email', description:'Prepara un\'email. to solo se l\'utente ha dato l\'indirizzo.', parameters:{type:'OBJECT', properties:{to:S('indirizzo'), subject:S('oggetto'), body:S('testo')}, required:['body']}},
+  {name:'calendar', description:'Prepara un promemoria o una sveglia nel calendario del telefono: suona anche ad app chiusa.', parameters:{type:'OBJECT', properties:{title:S('titolo'), when:S('data e ora locali YYYY-MM-DDTHH:MM')}, required:['title','when']}}
+]}];
+function system(){
+  return 'Sei Ghideon, assistente personale sul telefono dell\'utente. Rispondi in italiano, chiama l\'utente «Signore», vai subito al punto. ' +
+    'Domande semplici: una o due frasi. Spiegazioni: righe brevi separate, elenchi con «- ». Niente titoli, grassetti o tabelle. ' +
+    'Non controlli il PC da qui. Messaggi, email e promemoria vengono solo preparati: l\'utente deve toccare il pulsante, quindi non dire mai di averli inviati. ' +
+    'Non inventare numeri o indirizzi. Adesso: ' + new Date().toString() + (facts.length ? '\nCose che sai dell\'utente:\n- ' + facts.join('\n- ') : '');
+}
+function action(call){
+  const a = call.args || {};
+  if (call.name === 'remember'){ facts.push(String(a.fact || '').slice(0,240)); persist(); return {text:'Memorizzato, Signore.'}; }
+  if (call.name === 'whatsapp') return {text:'Messaggio pronto: controlli e prema invia.\n«' + a.text + '»', label:'Apri WhatsApp', url:'https://wa.me/' + String(a.number || '').replace(/\D/g,'') + '?text=' + encodeURIComponent(a.text || '')};
+  if (call.name === 'email') return {text:'Email pronta: controlli e prema invia.', label:'Apri Email', url:'mailto:' + encodeURIComponent(a.to || '').replace('%40','@') + '?subject=' + encodeURIComponent(a.subject || '') + '&body=' + encodeURIComponent(a.body || '')};
+  if (call.name === 'calendar'){
+    const t = new Date(a.when); if (isNaN(t)) return {text:'Mi ripeta giorno e ora, Signore.'};
+    const z = d => d.toISOString().replace(/[-:]|\.\d+/g,'');
+    const title = String(a.title || 'Promemoria').replace(/[\r\n,;\\]/g,' ');
+    const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ghideon//IT','BEGIN:VEVENT','UID:' + Date.now() + '@ghideon','DTSTAMP:' + z(new Date()),'DTSTART:' + z(t),'DTEND:' + z(new Date(+t + 900000)),'SUMMARY:' + title,
+      'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:' + title,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    return {text:'Promemoria pronto per il ' + t.toLocaleString('it-IT', {dateStyle:'short', timeStyle:'short'}) + ': lo apra e lo salvi nel calendario.', label:'Salva nel calendario', url:URL.createObjectURL(new Blob([ics], {type:'text/calendar'})), file:'ghideon.ics'};
+  }
+  return {text:''};
+}
+function show(role, text, links = []){
+  add({role, text});
+  const box = $('log').lastChild;
+  links.forEach(l => { const a = document.createElement('a'); a.href = l.url; a.textContent = l.label; if (l.file) a.download = l.file; else { a.target = '_blank'; a.rel = 'noreferrer'; } box.appendChild(a); });
+  bottom();
+}
+const state = t => { $('state').textContent = t; };
+function explain(e){
+  return e.status === 429 ? 'Ho finito le richieste gratuite per ora, Signore. Riprovi tra un minuto.' :
+    (e.status === 400 || e.status === 403) ? 'La chiave o la richiesta è stata rifiutata: controlli «Chiave».' : 'Non riesco a collegarmi: controlli internet.';
+}
+async function send(text, image){
+  text = text.trim(); if (!text || busy) return;
+  if (!key){ $('login').hidden = false; return; }
+  busy = true; mode = 'think'; state('sto elaborando'); show('u', text);
+  const parts = [{text}]; if (image) parts.unshift({inlineData:{mimeType:'image/jpeg', data:image}});
+  let reply = '', links = [];
+  try {
+    const contents = history.slice(-16).map(m => ({role:m.r, parts:[{text:m.t}]}));
+    while (contents.length && contents[0].role !== 'user') contents.shift();
+    const d = await generate({systemInstruction:{parts:[{text:system()}]}, contents:[...contents, {role:'user', parts}], tools:TOOLS});
+    const out = d.candidates?.[0]?.content?.parts || [];
+    reply = out.filter(p => p.text && !p.thought).map(p => p.text).join('');
+    out.filter(p => p.functionCall).forEach(p => { const x = action(p.functionCall); reply += (reply ? '\n' : '') + x.text; if (x.url) links.push(x); });
+    reply = reply || 'Non ho una risposta, Signore.';
+    history.push({r:'user', t:text}, {r:'model', t:reply}); persist();
+  } catch(e){ reply = explain(e); }
+  busy = false; mode = 'idle'; state('online'); show('g', reply, links); say(reply);
+}
+async function hear(){
+  if (recStop){ recStop(); return ''; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  try {
+    const wav = await recordSpeech(p => state(p === 'listening' ? 'la ascolto' : 'trascrivo'));
+    if (!wav) { state('online'); return ''; }
+    const d = await generate({contents:[{role:'user', parts:[{text:'Trascrivi fedelmente questo audio in italiano. Solo le parole dette, senza rispondere. Se non ci sono parole chiare scrivi VUOTO.'}, {inlineData:{mimeType:'audio/wav', data:wav}}]}]});
+    const t = (d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+    state('online'); return /^VUOTO\.?$/i.test(t) ? '' : t;
+  } catch(e){ state('online'); show('g', e.status ? explain(e) : 'Non riesco a usare il microfono: controlli il permesso.'); calling = false; return ''; }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const talking = () => 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending);
+/* chiamata a mani libere: ascolta, risponde a voce, torna ad ascoltare */
+async function call(){
+  if (calling){ calling = false; if (recStop) recStop(); speechSynthesis?.cancel(); $('call').textContent = 'Chiama Ghideon'; $('call').setAttribute('aria-pressed','false'); return; }
+  if (!key){ $('login').hidden = false; return; }
+  calling = true; voice = true; $('voice').setAttribute('aria-pressed','true'); $('call').textContent = 'Riattacca'; $('call').setAttribute('aria-pressed','true');
+  say('Sono in linea, Signore.'); let silent = 0;
+  while (calling){
+    await sleep(400); while (calling && talking()) await sleep(250);
+    if (!calling) break;
+    const t = await hear(); if (!calling) break;
+    if (t){ silent = 0; if (/^(riattacca|chiudi la chiamata)\W*$/i.test(t)) break; await send(t); } else if (++silent >= 3) break;
+  }
+  if (calling) call();
+}
+$('call').onclick = () => { audio(); call(); };
+$('mic').onclick = async () => { audio(); const t = await hear(); if (t) send(t); };
+$('eye').onclick = () => $('photo').click();
+$('photo').onchange = async () => {
+  const f = $('photo').files[0]; if (!f) return;
+  try {
+    const img = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    send($('txt').value || 'Guarda questa foto e dimmi cosa vedi.', c.toDataURL('image/jpeg', .8).split(',')[1]); $('txt').value = '';
+  } catch(e){ show('g', 'Non riesco ad aprire questa foto.'); }
+  $('photo').value = '';
+};
+$('cfg').onclick = () => { $('login').hidden = false; };
+$('save').onclick = async () => {
+  const k = $('key').value.trim(); if (!k){ $('login').hidden = !!key; return; }
+  $('err').textContent = 'Un momento…';
+  try { models = await listModels(k); if (!models.length) throw new Error('nessun modello'); key = k; store.set('gh_key', k); $('key').value = ''; $('err').textContent = ''; $('login').hidden = true; state('online'); }
+  catch(e){ $('err').textContent = explain(e); }
+};
+$('bar').onsubmit = e => { e.preventDefault(); audio(); const t = $('txt').value; if (!t.trim() || busy) return; $('txt').value = ''; send(t); };
+function start(){ history.slice(-20).forEach(m => add({role:m.r === 'user' ? 'u' : 'g', text:m.t})); state(key ? 'online' : 'da collegare'); $('login').hidden = !!key; }
+addEventListener('pointerdown', audio, {once:true});
+start();
+</script></body></html>
