@@ -1,85 +1,337 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8">
+<html lang="it">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ghideon"><meta name="theme-color" content="#020509">
+<meta name="apple-mobile-web-app-title" content="Ghideon">
+<meta name="theme-color" content="#030712">
 <title>Ghideon</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src https://generativelanguage.googleapis.com">
-<style>
-:root{--cy:#00e5ff;--ink:#eef9ff;--dim:#6d8c9b;--bg:#020509;--line:color-mix(in srgb,var(--cy) 32%,transparent);color-scheme:dark}
-*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://gc.kis.v2.scr.kaspersky-labs.com wss://gc.kis.v2.scr.kaspersky-labs.com 'unsafe-inline'; style-src https://gc.kis.v2.scr.kaspersky-labs.com wss://gc.kis.v2.scr.kaspersky-labs.com 'unsafe-inline'; img-src https://gc.kis.v2.scr.kaspersky-labs.com wss://gc.kis.v2.scr.kaspersky-labs.com data: blob:; media-src blob:; connect-src https://gc.kis.v2.scr.kaspersky-labs.com wss://gc.kis.v2.scr.kaspersky-labs.com https://generativelanguage.googleapis.com;child-src https://gc.kis.v2.scr.kaspersky-labs.com wss://gc.kis.v2.scr.kaspersky-labs.com;frame-src https://gc.kis.v2.scr.kaspersky-labs.com wss://gc.kis.v2.scr.kaspersky-labs.com;">
+<script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=Kb0ZmRYGJTIu1DOD3XFqUbSoHmp0f-IqhzFkBtTGDTw65RPJY3BVBBh7zhY7up_jJFkKZa7Hzleqh-j6b1osIiArCmxag-RgpoXkFHrZdpspshdbV72KF3Exg0r5tOKNKlDOLLfmlAEpvAqPWPNHduULJCLtuCD4_Cal-nTbnJftNdjj7aHvOPdCtmOR_cEH6Bna6ez3-sR09O5rHO9oB-1EW2J01EOpk6woEpf_LfWE2crN0d8Whv7J7hmVkp9KfyEYDTLMpM8KmgL-5drqFwedOodA_xuBo3Gc8npUM1DNj9AKtMAPb-FJROOsqO3V" charset="UTF-8"></script><style>
+:root{
+  --cy:#00e5ff;
+  --ink:#f0f8ff;
+  --dim:#7c97a8;
+  --bg:#030712;
+  --surface:color-mix(in srgb,var(--cy) 7%,#0a1220);
+  --glass:rgba(8,14,26,.68);
+  --line:color-mix(in srgb,var(--cy) 28%,transparent);
+  --glow:color-mix(in srgb,var(--cy) 45%,transparent);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%}
-body{height:100dvh;overflow:hidden;color:var(--ink);font:15px/1.5 "Cascadia Mono",Consolas,Menlo,monospace;display:flex;flex-direction:column;
-  background:radial-gradient(60% 40% at 50% 22%,color-mix(in srgb,var(--cy) 12%,transparent),transparent 70%),var(--bg)}
-header{padding:calc(10px + env(safe-area-inset-top)) 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-h1,h2{font-family:"Bahnschrift","DIN Alternate",system-ui,sans-serif;letter-spacing:.42em;color:var(--cy);text-shadow:0 0 14px var(--line)}
-h1{font-size:19px}#state{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);text-align:right}
-#stage{display:flex;justify-content:center;flex:none}canvas{width:min(46vw,27dvh);height:min(46vw,27dvh)}
-#tools{display:flex;gap:8px;justify-content:center;padding:4px 12px 8px;align-items:center;flex-wrap:wrap}
-button{font:inherit;color:var(--ink);background:color-mix(in srgb,var(--cy) 10%,#000);border:1px solid var(--line);padding:10px 14px;
-  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
-.m a{display:block;color:var(--cy);border:1px solid var(--line);padding:8px 10px;margin-top:8px;text-decoration:none}
-#tools button{font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:7px 11px}
-button[aria-pressed=true]{border-color:var(--cy);box-shadow:inset 0 0 14px var(--line)}
-.sw{width:22px;height:22px;border-radius:50%;padding:0;clip-path:none;border:2px solid #0008}
-#log{flex:1;min-height:0;overflow-y:auto;padding:6px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
-.m{max-width:90%;padding:9px 12px;background:color-mix(in srgb,var(--cy) 8%,transparent);border-left:2px solid var(--cy);overflow-wrap:anywhere}
-.m.u{align-self:flex-end;background:#ffffff0d;border-left:0;border-right:2px solid var(--dim)}
-.m p+p,.m ul+p,.m p+ul{margin-top:8px}.m ul{padding-left:18px}.m li{margin-top:3px}
-form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-input{flex:1;min-width:0;font:16px inherit;color:inherit;background:#000;border:1px solid var(--line);padding:11px}
-.over{position:fixed;inset:0;z-index:5;background:#020509f4;display:flex;flex-direction:column;gap:18px;padding:24px;text-align:center;overflow:auto}
-.over>*{flex-shrink:0}.over>:first-child{margin-top:auto}.over>:last-child{margin-bottom:auto}
-.over img{max-width:100%}#desc{white-space:pre-wrap;text-align:left;overflow-wrap:anywhere}
-.row{display:flex;gap:12px}.row button{flex:1;padding:15px}.no{border-color:#ff5560;background:#2a0d12}
-#ring h2{font-size:28px}#ringStage canvas{width:60vw;height:60vw;max-width:300px;max-height:300px}
-</style></head><body>
-<header><h1>GHIDEON</h1><span id="state">connessione…</span></header>
+body{
+  height:100dvh;
+  overflow:hidden;
+  color:var(--ink);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;
+  flex-direction:column;
+  background:
+    radial-gradient(65% 42% at 50% 18%,color-mix(in srgb,var(--cy) 16%,transparent),transparent 70%),
+    radial-gradient(45% 30% at 85% 90%,color-mix(in srgb,var(--cy) 9%,transparent),transparent 70%),
+    var(--bg);
+}
+header{
+  padding:calc(12px + env(safe-area-inset-top)) 18px 10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.brand{display:flex;flex-direction:column;gap:2px}
+h1,h2{
+  font-family:"Bahnschrift","DIN Alternate",system-ui,sans-serif;
+  letter-spacing:.34em;
+  color:var(--cy);
+  text-shadow:0 0 18px var(--glow);
+  font-weight:700;
+}
+h1{font-size:19px}
+.sub{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.status{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 12px;
+  border-radius:999px;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--line);
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--ink);
+  white-space:nowrap;
+}
+.dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--cy);
+  box-shadow:0 0 10px var(--cy);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+
+#stage{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex:none;
+  padding:6px 0 2px;
+}
+canvas{
+  width:min(44vw,24dvh);
+  height:min(44vw,24dvh);
+  filter:drop-shadow(0 0 24px color-mix(in srgb,var(--cy) 22%,transparent));
+}
+
+#tools{
+  display:flex;
+  gap:8px;
+  justify-content:center;
+  padding:6px 14px 12px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+button{
+  font:inherit;
+  color:var(--ink);
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:9px 14px;
+  cursor:pointer;
+  transition:transform .12s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+  backdrop-filter:blur(10px);
+}
+button:hover{border-color:var(--cy);background:color-mix(in srgb,var(--cy) 14%,#0a1220)}
+button:active{transform:scale(.96)}
+#tools button{
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  padding:8px 13px;
+  border-radius:999px;
+}
+button[aria-pressed=true]{
+  border-color:var(--cy);
+  background:color-mix(in srgb,var(--cy) 20%,#0a1220);
+  box-shadow:0 0 18px color-mix(in srgb,var(--cy) 28%,transparent),inset 0 0 12px color-mix(in srgb,var(--cy) 18%,transparent);
+  color:#fff;
+}
+#themes{
+  display:inline-flex;
+  gap:7px;
+  padding:5px 9px;
+  border-radius:999px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+}
+.sw{
+  width:18px;height:18px;border-radius:50%;padding:0;
+  border:2px solid rgba(255,255,255,.25);
+  box-shadow:0 0 8px rgba(0,0,0,.5);
+}
+.sw:hover{transform:scale(1.15)}
+
+#log{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  padding:14px 16px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  border-top:1px solid rgba(255,255,255,.07);
+  scroll-behavior:smooth;
+}
+#log::-webkit-scrollbar{width:5px}
+#log::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px}
+.m{
+  max-width:86%;
+  padding:11px 15px;
+  border-radius:16px 16px 16px 4px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--cy) 13%,#0b1424),rgba(10,18,32,.78));
+  border:1px solid var(--line);
+  overflow-wrap:anywhere;
+  box-shadow:0 6px 20px rgba(0,0,0,.28);
+  animation:fadeIn .2s ease;
+}
+.m.u{
+  align-self:flex-end;
+  border-radius:16px 16px 4px 16px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.m p+p,.m ul+p,.m p+ul{margin-top:8px}
+.m ul{padding-left:18px}
+.m li{margin-top:4px}
+.m a{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  color:var(--cy);
+  background:color-mix(in srgb,var(--cy) 10%,#000);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:8px 13px;
+  margin-top:10px;
+  margin-right:8px;
+  text-decoration:none;
+  font-size:13px;
+  font-weight:600;
+}
+.m a:hover{border-color:var(--cy);background:color-mix(in srgb,var(--cy) 18%,#000)}
+
+form{
+  display:flex;
+  gap:10px;
+  padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid rgba(255,255,255,.07);
+  background:rgba(3,7,18,.82);
+  backdrop-filter:blur(14px);
+}
+input{
+  flex:1;
+  min-width:0;
+  font:16px/1.3 inherit;
+  color:inherit;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:12px 15px;
+  outline:none;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+input:focus{
+  border-color:var(--cy);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--cy) 18%,transparent);
+}
+input::placeholder{color:var(--dim)}
+#bar button{
+  padding:0 20px;
+  font-weight:600;
+  background:color-mix(in srgb,var(--cy) 22%,#081220);
+  border-color:var(--cy);
+  border-radius:14px;
+}
+
+.over{
+  position:fixed;
+  inset:0;
+  z-index:10;
+  background:radial-gradient(60% 40% at 50% 25%,color-mix(in srgb,var(--cy) 16%,transparent),transparent 70%),rgba(3,7,18,.96);
+  backdrop-filter:blur(18px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  padding:24px;
+}
+.card{
+  width:100%;
+  max-width:420px;
+  background:rgba(10,18,32,.86);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:28px 24px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 40px color-mix(in srgb,var(--cy) 12%,transparent);
+}
+.card p{color:var(--dim);font-size:14px;line-height:1.55}
+.card a{color:var(--cy);text-decoration:none;font-weight:600}
+.card button{
+  padding:13px;
+  font-weight:600;
+  background:color-mix(in srgb,var(--cy) 24%,#081220);
+  border-color:var(--cy);
+}
+#err{color:#ff6b7a;font-size:13px;min-height:18px}
+.foot-note{font-size:12px;color:var(--dim);opacity:.85}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>GHIDEON</h1>
+    <span class="sub">Assistente personale</span>
+  </div>
+  <div class="status"><span class="dot"></span><span id="state">connessione…</span></div>
+</header>
+
 <div id="stage"><canvas id="core" width="400" height="400" aria-hidden="true"></canvas></div>
+
 <div id="tools">
-  <button id="voice" aria-pressed="true">Voce</button><button id="call" aria-pressed="false">Chiama Ghideon</button><button id="mic">Parla</button><button id="eye">Guarda</button><button id="cfg">Chiave</button><input id="photo" type="file" accept="image/*" capture="environment" hidden>
-  <span id="themes"></span>
+  <button id="voice" aria-pressed="true">Voce</button>
+  <button id="call" aria-pressed="false">Chiama Ghideon</button>
+  <button id="mic">Parla</button>
+  <button id="eye">Guarda</button>
+  <button id="cfg">Chiave</button>
+  <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+  <span id="themes" aria-label="Temi colore"></span>
 </div>
+
 <div id="log" role="log" aria-live="polite"></div>
-<form id="bar"><input id="txt" placeholder="Scrivi o detta a Ghideon" autocomplete="off" aria-label="Messaggio"><button>Invia</button></form>
-<div class="over" id="login" hidden><h1>GHIDEON</h1>
-<p>Incolli la sua chiave gratuita di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" style="color:var(--cy)">aistudio.google.com/apikey</a>. Resta solo su questo telefono.</p>
-<input id="key" type="password" autocomplete="off" placeholder="Chiave"><button id="save">Collega</button><p id="err"></p></div>
+
+<form id="bar">
+  <input id="txt" placeholder="Scrivi o detta a Ghideon…" autocomplete="off" aria-label="Messaggio">
+  <button type="submit">Invia</button>
+</form>
+
+<div class="over" id="login" hidden>
+  <div class="card">
+    <h1>GHIDEON</h1>
+    <p>Incolli la sua chiave gratuita di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>. Resta salvata solo su questo telefono.</p>
+    <input id="key" type="password" autocomplete="off" placeholder="Incolla chiave API Gemini">
+    <button id="save">Collega</button>
+    <p id="err"></p>
+    <p class="foot-note"><a href="privacy.html">Informativa privacy</a></p>
+  </div>
+</div>
+
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
 let ac = null, voice = store.get('ghv') !== 'off', mode = 'idle', calling = false;
 
-/* nucleo animato, come sul computer */
+/* nucleo animato */
 function draw(t){
   const css = getComputedStyle(document.documentElement).getPropertyValue('--cy').trim();
   const speaking = 'speechSynthesis' in window && speechSynthesis.speaking;
   const speed = mode === 'think' ? 4 : speaking ? 2 : 1;
-  for (const id of ['core']){
-    const x = $(id).getContext('2d'), s = t / 1000 * speed;
-    x.clearRect(0,0,400,400); x.save(); x.translate(200,200); x.strokeStyle = x.fillStyle = css;
-    const beat = 1 + Math.sin(t / (speaking ? 90 : 600)) * (speaking ? .09 : .03);
-    const g = x.createRadialGradient(0,0,10,0,0,150*beat); g.addColorStop(0,css); g.addColorStop(1,'transparent');
-    x.globalAlpha = .35; x.fillStyle = g; x.beginPath(); x.arc(0,0,150*beat,0,7); x.fill();
-    x.globalAlpha = .9; x.lineWidth = 3;
-    [[165,6,.25,2],[135,3,-.4,5],[108,12,.6,2]].forEach(([r,n,v,w]) => {
-      x.lineWidth = w;
-      for (let i = 0; i < n; i++){ const a = s*v + i*6.283/n; x.beginPath(); x.arc(0,0,r,a,a + 3.6/n); x.stroke(); }
-    });
-    x.lineWidth = 2; x.rotate(s*.2);
-    for (const [r,fill] of [[72*beat,false],[52*beat,true]]){
-      x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(r*Math.cos(i*1.047), r*Math.sin(i*1.047)); x.closePath();
-      if (fill){ x.fillStyle = '#eaffff'; x.shadowColor = css; x.shadowBlur = 40; x.fill(); } else x.stroke();
-    }
-    x.restore();
+  const x = $('core').getContext('2d'), s = t / 1000 * speed;
+  x.clearRect(0,0,400,400); x.save(); x.translate(200,200); x.strokeStyle = x.fillStyle = css;
+  const beat = 1 + Math.sin(t / (speaking ? 90 : 600)) * (speaking ? .09 : .03);
+  const g = x.createRadialGradient(0,0,10,0,0,160*beat); g.addColorStop(0,css); g.addColorStop(1,'transparent');
+  x.globalAlpha = .38; x.fillStyle = g; x.beginPath(); x.arc(0,0,160*beat,0,7); x.fill();
+  x.globalAlpha = .92;
+  [[168,6,.25,2],[136,3,-.4,4.5],[108,12,.6,2]].forEach(([r,n,v,w]) => {
+    x.lineWidth = w;
+    for (let i = 0; i < n; i++){ const a = s*v + i*6.283/n; x.beginPath(); x.arc(0,0,r,a,a + 3.6/n); x.stroke(); }
+  });
+  x.lineWidth = 2; x.rotate(s*.2);
+  for (const [r,fill] of [[74*beat,false],[52*beat,true]]){
+    x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(r*Math.cos(i*1.047), r*Math.sin(i*1.047)); x.closePath();
+    if (fill){ x.fillStyle = '#eaffff'; x.shadowColor = css; x.shadowBlur = 42; x.fill(); } else x.stroke();
   }
+  x.restore();
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 
-const THEMES = ['#00e5ff','#ff2d2d','#39ff14','#b14dff','#ffb300'];
+const THEMES = ['#00e5ff','#ff3b5c','#39ff14','#b14dff','#ffb300'];
 const theme = c => { document.documentElement.style.setProperty('--cy', c); store.set('ght', c); };
 THEMES.forEach(c => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = c; b.setAttribute('aria-label','Tema ' + c); b.onclick = () => theme(c); $('themes').appendChild(b); });
 theme(store.get('ght') || THEMES[0]);
@@ -102,13 +354,9 @@ function say(text){
   const u = new SpeechSynthesisUtterance(String(text).replace(/[*#•]|https?:\/\/\S+/g,'').slice(0,900)); u.lang = 'it-IT'; speechSynthesis.speak(u);
 }
 function audio(){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){} }
-function beep(){
-  audio();
-  try { const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = .25; o.frequency.value = 880; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .35); } catch(e){}
-  if (navigator.vibrate) navigator.vibrate([400,200,400]);
-}
 $('voice').setAttribute('aria-pressed', voice);
 $('voice').onclick = () => { voice = !voice; store.set('ghv', voice ? 'on' : 'off'); $('voice').setAttribute('aria-pressed', voice); if (!voice && 'speechSynthesis' in window) speechSynthesis.cancel(); };
+
 /* registratore: aspetta la voce, si ferma dopo una pausa, restituisce un WAV pulito (16 kHz) oppure null */
 let recStop = null;
 async function recordSpeech(onPhase){
@@ -127,7 +375,7 @@ async function recordSpeech(onPhase){
       const timer = setInterval(() => {
         an.getFloatTimeDomainData(buf);
         const rms = Math.sqrt(buf.reduce((s,v) => s + v*v, 0) / buf.length), now = performance.now(), dt = now - last; last = now;
-        floor = Math.max(.003, Math.min(floor, rms));               // rumore di fondo della stanza
+        floor = Math.max(.003, Math.min(floor, rms));
         if (rms > Math.max(.012, floor * 2.5)){ voiced += dt; quiet = 0; } else quiet += dt;
         if ((voiced > 250 && quiet > 1400) || (voiced <= 250 && now - start > 7000) || now - start > 30000) finish();
       }, 60);
@@ -135,7 +383,7 @@ async function recordSpeech(onPhase){
       recStop = finish;
     });
     rec.stop(); await stopped;
-    if (voiced <= 250) return null;                                   // solo rumore: niente parole inventate
+    if (voiced <= 250) return null;
     onPhase('transcribing');
     const audio = await ctx.decodeAudioData(await new Blob(parts, {type:rec.mimeType}).arrayBuffer());
     const off = new OfflineAudioContext(1, Math.ceil(audio.duration * 16000), 16000);
@@ -152,7 +400,8 @@ async function recordSpeech(onPhase){
     return btoa(bin);
   } finally { stream.getTracks().forEach(t => t.stop()); ctx.close(); recStop = null; }
 }
-/* ---------- cervello: Gemini direttamente dal telefono, il PC puo' essere spento ---------- */
+
+/* ---------- cervello: Gemini direttamente dal telefono ---------- */
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
 let key = store.get('gh_key') || '', models = [], busy = false;
 let history = [], facts = [];
@@ -253,7 +502,7 @@ async function hear(){
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const talking = () => 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending);
-/* chiamata a mani libere: ascolta, risponde a voce, torna ad ascoltare */
+
 async function call(){
   if (calling){ calling = false; if (recStop) recStop(); speechSynthesis?.cancel(); $('call').textContent = 'Chiama Ghideon'; $('call').setAttribute('aria-pressed','false'); return; }
   if (!key){ $('login').hidden = false; return; }
@@ -290,4 +539,6 @@ $('bar').onsubmit = e => { e.preventDefault(); audio(); const t = $('txt').value
 function start(){ history.slice(-20).forEach(m => add({role:m.r === 'user' ? 'u' : 'g', text:m.t})); state(key ? 'online' : 'da collegare'); $('login').hidden = !!key; }
 addEventListener('pointerdown', audio, {once:true});
 start();
-</script></body></html>
+</script>
+</body>
+</html>
